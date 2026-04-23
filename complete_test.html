@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>完整Web界面测试</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background: #f5f5f5; }
+        .test-section { margin: 20px 0; padding: 20px; background: white; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .success { color: #28a745; }
+        .error { color: #dc3545; }
+        .warning { color: #ffc107; }
+        button { margin: 5px; padding: 10px 20px; background: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 14px; }
+        button:hover { background: #0056b3; }
+        button.success { background: #28a745; }
+        button.error { background: #dc3545; }
+        #results { margin-top: 20px; padding: 20px; background: #f8f9fa; border-radius: 8px; font-family: monospace; font-size: 12px; }
+        .log-entry { margin: 5px 0; padding: 8px; border-radius: 4px; }
+        .log-info { background: #d1ecf1; color: #0c5460; }
+        .log-success { background: #d4edda; color: #155724; }
+        .log-error { background: #f8d7da; color: #721c24; }
+        .file-list { margin: 10px 0; padding: 10px; background: #f8f9fa; border-radius: 5px; }
+        .file-item { margin: 5px 0; padding: 8px; background: white; border: 1px solid #dee2e6; border-radius: 3px; }
+    </style>
+</head>
+<body>
+    <h1>🌐 完整Web界面测试</h1>
+    
+    <div class="test-section">
+        <h2>1. 基础连接测试</h2>
+        <button onclick="testBasicConnection()">测试基础连接</button>
+        <button onclick="testStaticFiles()">测试静态文件</button>
+        <div id="basic-results"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>2. API功能测试</h2>
+        <button onclick="testAPIStatus()">测试API状态</button>
+        <button onclick="testFilesAPI()">测试文件列表API</button>
+        <button onclick="testColumnsAPI()">测试列分析API</button>
+        <div id="api-results"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>3. 完整功能测试</h2>
+        <button onclick="testFileSelection()">测试文件选择功能</button>
+        <button onclick="testTranslationService()">测试翻译服务</button>
+        <div id="functional-results"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>4. 测试结果</h2>
+        <button onclick="runAllTests()" style="background: #28a745;">运行所有测试</button>
+        <button onclick="clearResults()">清空结果</button>
+        <div id="test-summary"></div>
+    </div>
+
+    <script>
+        let testResults = {
+            basic: { passed: 0, failed: 0 },
+            api: { passed: 0, failed: 0 },
+            functional: { passed: 0, failed: 0 }
+        };
+
+        function log(elementId, message, type = 'info') {
+            const resultDiv = document.getElementById(elementId);
+            const className = type === 'success' ? 'log-success' : type === 'error' ? 'log-error' : 'log-info';
+            const timestamp = new Date().toLocaleTimeString();
+            resultDiv.innerHTML += `<div class="log-entry ${className}">[${timestamp}] ${message}</div>`;
+        }
+
+        function updateSummary() {
+            const totalPassed = testResults.basic.passed + testResults.api.passed + testResults.functional.passed;
+            const totalFailed = testResults.basic.failed + testResults.api.failed + testResults.functional.failed;
+            
+            const summaryDiv = document.getElementById('test-summary');
+            summaryDiv.innerHTML = `
+                <h3>测试统计</h3>
+                <div class="log-entry log-info">总测试数: ${totalPassed + totalFailed}</div>
+                <div class="log-entry log-success">通过: ${totalPassed}</div>
+                <div class="log-entry log-error">失败: ${totalFailed}</div>
+                <div class="log-entry ${totalFailed === 0 ? 'log-success' : 'log-error'}">
+                    成功率: ${((totalPassed / (totalPassed + totalFailed)) * 100).toFixed(1)}%
+                </div>
+            `;
+        }
+
+        async function testBasicConnection() {
+            log('basic-results', '开始基础连接测试...', 'info');
+            
+            try {
+                const response = await fetch('http://localhost:8899/');
+                if (response.ok) {
+                    log('basic-results', '✅ 首页连接成功！', 'success');
+                    testResults.basic.passed++;
+                } else {
+                    log('basic-results', `❌ 首页连接失败: ${response.status}`, 'error');
+                    testResults.basic.failed++;
+                }
+            } catch (error) {
+                log('basic-results', `❌ 首页连接异常: ${error.message}`, 'error');
+                testResults.basic.failed++;
+            }
+            updateSummary();
+        }
+
+        async function testStaticFiles() {
+            log('basic-results', '开始静态文件测试...', 'info');
+            
+            try {
+                const response = await fetch('http://localhost:8899/static/index.html');
+                if (response.ok) {
+                    log('basic-results', '✅ 静态文件连接成功！', 'success');
+                    testResults.basic.passed++;
+                } else {
+                    log('basic-results', `❌ 静态文件连接失败: ${response.status}`, 'error');
+                    testResults.basic.failed++;
+                }
+            } catch (error) {
+                log('basic-results', `❌ 静态文件连接异常: ${error.message}`, 'error');
+                testResults.basic.failed++;
+            }
+            updateSummary();
+        }
+
+        async function testAPIStatus() {
+            log('api-results', '开始API状态测试...', 'info');
+            
+            try {
+                const response = await fetch('http://localhost:8899/api/status');
+                if (response.ok) {
+                    const data = await response.json();
+                    log('api-results', '✅ API状态正常！', 'success');
+                    log('api-results', `服务状态: ${data.status}`, 'info');
+                    testResults.api.passed++;
+                } else {
+                    log('api-results', `❌ API状态异常: ${response.status}`, 'error');
+                    testResults.api.failed++;
+                }
+            } catch (error) {
+                log('api-results', `❌ API状态异常: ${error.message}`, 'error');
+                testResults.api.failed++;
+            }
+            updateSummary();
+        }
+
+        async function testFilesAPI() {
+            log('api-results', '开始文件列表API测试...', 'info');
+            
+            try {
+                const response = await fetch('http://localhost:8899/api/files');
+                if (response.ok) {
+                    const data = await response.json();
+                    log('api-results', '✅ 文件列表API正常！', 'success');
+                    log('api-results', `文件数量: ${data.items.length}`, 'info');
+                    testResults.api.passed++;
+                } else {
+                    log('api-results', `❌ 文件列表API异常: ${response.status}`, 'error');
+                    testResults.api.failed++;
+                }
+            } catch (error) {
+                log('api-results', `❌ 文件列表API异常: ${error.message}`, 'error');
+                testResults.api.failed++;
+            }
+            updateSummary();
+        }
+
+        async function testColumnsAPI() {
+            log('api-results', '开始列分析API测试...', 'info');
+            
+            try {
+                const testFile = 'test_large.csv';
+                const encodedPath = encodeURIComponent(`C:/Users/Core/Desktop/son_of_student_C/${testFile}`);
+                const response = await fetch(`http://localhost:8899/api/columns?file_path=${encodedPath}`);
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    log('api-results', '✅ 列分析API正常！', 'success');
+                    log('api-results', `文件: ${data.file_name}`, 'info');
+                    log('api-results', `列数: ${data.columns.length}`, 'info');
+                    testResults.api.passed++;
+                } else {
+                    log('api-results', `❌ 列分析API异常: ${response.status}`, 'error');
+                    testResults.api.failed++;
+                }
+            } catch (error) {
+                log('api-results', `❌ 列分析API异常: ${error.message}`, 'error');
+                testResults.api.failed++;
+            }
+            updateSummary();
+        }
+
+        async function testFileSelection() {
+            log('functional-results', '开始文件选择功能测试...', 'info');
+            
+            try {
+                // 模拟文件选择
+                const fileInput = document.createElement('input');
+                fileInput.type = 'file';
+                fileInput.accept = '.csv';
+                
+                // 检查是否有文件列表容器
+                const fileList = document.getElementById('file-list');
+                if (!fileList) {
+                    log('functional-results', '⚠️ 文件列表容器不存在', 'warning');
+                } else {
+                    log('functional-results', '✅ 文件列表容器存在', 'success');
+                    testResults.functional.passed++;
+                }
+            } catch (error) {
+                log('functional-results', `❌ 文件选择功能测试异常: ${error.message}`, 'error');
+                testResults.functional.failed++;
+            }
+            updateSummary();
+        }
+
+        async function testTranslationService() {
+            log('functional-results', '开始翻译服务测试...', 'info');
+            
+            try {
+                // 测试字典翻译服务
+                const response = await fetch('http://localhost:8001/health');
+                if (response.ok) {
+                    const data = await response.json();
+                    log('functional-results', '✅ 翻译服务连接成功！', 'success');
+                    log('functional-results', `服务模式: ${data.mode}`, 'info');
+                    log('functional-results', `字典大小: ${data.dictionary_size}`, 'info');
+                    testResults.functional.passed++;
+                } else {
+                    log('functional-results', `❌ 翻译服务连接失败: ${response.status}`, 'error');
+                    testResults.functional.failed++;
+                }
+            } catch (error) {
+                log('functional-results', `❌ 翻译服务连接异常: ${error.message}`, 'error');
+                testResults.functional.failed++;
+            }
+            updateSummary();
+        }
+
+        async function runAllTests() {
+            clearResults();
+            log('basic-results', '🚀 开始运行所有测试...', 'info');
+            
+            await testBasicConnection();
+            await testStaticFiles();
+            await testAPIStatus();
+            await testFilesAPI();
+            await testColumnsAPI();
+            await testFileSelection();
+            await testTranslationService();
+            
+            log('basic-results', '🎉 所有测试完成！', 'success');
+        }
+
+        function clearResults() {
+            document.getElementById('basic-results').innerHTML = '';
+            document.getElementById('api-results').innerHTML = '';
+            document.getElementById('functional-results').innerHTML = '';
+            document.getElementById('test-summary').innerHTML = '';
+            
+            testResults = {
+                basic: { passed: 0, failed: 0 },
+                api: { passed: 0, failed: 0 },
+                functional: { passed: 0, failed: 0 }
+            };
+        }
+
+        // 页面加载时自动测试
+        window.onload = function() {
+            log('basic-results', '页面加载完成，可以开始测试...', 'info');
+            updateSummary();
+        };
+    </script>
+</body>
+</html>

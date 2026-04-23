@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>预览测试</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        #result { margin-top: 20px; padding: 10px; background: #f5f5f5; border-radius: 5px; }
+    </style>
+</head>
+<body>
+    <h1>预览功能测试</h1>
+    <button onclick="testPreview()">测试预览功能</button>
+    <div id="result"></div>
+
+    <script>
+        async function testPreview() {
+            const result = document.getElementById('result');
+            result.innerHTML = '正在测试预览功能...';
+            
+            try {
+                const filePath = 'c:\\\\Users\\\\Core\\\\Desktop\\\\son_of_student_C\\\\correct_big_test.csv';
+                
+                // 测试字段扫描
+                const scanRes = await fetch(`/api/scan_columns?file_path=${encodeURIComponent(filePath)}`);
+                if (!scanRes.ok) throw new Error('无法扫描字段');
+                const scanData = await scanRes.json();
+                
+                result.innerHTML += `<br>✅ 字段扫描成功: ${scanData.filename} (${scanData.column_count} 个字段)`;
+                
+                // 测试预览数据
+                const previewRes = await fetch(`/api/preview?file_path=${encodeURIComponent(filePath)}&selected_columns=sender,rcpt,subject&preview_rows=5`);
+                if (!previewRes.ok) throw new Error('无法读取文件预览');
+                const previewData = await previewRes.json();
+                
+                result.innerHTML += `<br>✅ 预览数据成功: ${previewData.sample_data.length} 行数据`;
+                result.innerHTML += `<br>📋 预览数据示例: ${JSON.stringify(previewData.sample_data[0])}`;
+                
+            } catch (err) {
+                result.innerHTML += `<br>❌ 错误: ${err.message}`;
+            }
+        }
+    </script>
+</body>
+</html>

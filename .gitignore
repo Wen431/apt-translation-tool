@@ -1,0 +1,5 @@
+.env
+key.txt echo .venv/ echo .env
+key.txt
+.venv/
+.env

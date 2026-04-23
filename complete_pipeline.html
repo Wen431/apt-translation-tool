@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CSV Pipeline 完整版</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+        
+        .header h1 {
+            font-size: 36px;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+        
+        .card h2 {
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #667eea;
+        }
+        
+        .file-list {
+            max-height: 300px;
+            overflow-y: auto;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            padding: 10px;
+        }
+        
+        .file-item {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            margin: 5px 0;
+            background: #f8f9fa;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .file-item:hover {
+            background: #e9ecef;
+            transform: translateX(5px);
+        }
+        
+        .file-item.selected {
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .file-icon {
+            font-size: 24px;
+            margin-right: 15px;
+        }
+        
+        .file-info {
+            flex: 1;
+        }
+        
+        .file-name {
+            font-weight: bold;
+            font-size: 14px;
+        }
+        
+        .file-meta {
+            font-size: 12px;
+            color: #6c757d;
+            margin-top: 3px;
+        }
+        
+        .file-item.selected .file-meta {
+            color: rgba(255,255,255,0.8);
+        }
+        
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .control-group {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+        }
+        
+        .control-group label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #495057;
+        }
+        
+        .checkbox-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            padding: 8px 15px;
+            background: white;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 2px solid transparent;
+        }
+        
+        .checkbox-item:hover {
+            border-color: #667eea;
+        }
+        
+        .checkbox-item.checked {
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        input[type="number"] {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+        
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .btn {
+            padding: 15px 40px;
+            font-size: 18px;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+            margin: 5px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+        
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        
+        .progress-section {
+            display: none;
+        }
+        
+        .progress-section.active {
+            display: block;
+        }
+        
+        .progress-container {
+            background: #e9ecef;
+            border-radius: 15px;
+            height: 40px;
+            overflow: hidden;
+            margin: 20px 0;
+            position: relative;
+        }
+        
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            border-radius: 15px;
+            transition: width 0.5s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 16px;
+            min-width: 100px;
+        }
+        
+        .message {
+            font-size: 18px;
+            color: #495057;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            border-left: 5px solid #667eea;
+            margin: 20px 0;
+        }
+        
+        .operations-list {
+            list-style: none;
+            padding: 0;
+            margin: 20px 0;
+        }
+        
+        .operation-item {
+            padding: 15px 20px;
+            margin: 10px 0;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            transition: all 0.3s;
+            font-size: 16px;
+        }
+        
+        .operation-item.running {
+            background: linear-gradient(90deg, #fff3cd 0%, #ffeeba 100%);
+            border-left: 5px solid #ffc107;
+            animation: pulse 1.5s infinite;
+        }
+        
+        .operation-item.completed {
+            background: linear-gradient(90deg, #d4edda 0%, #c3e6cb 100%);
+            border-left: 5px solid #28a745;
+        }
+        
+        .operation-item.pending {
+            background: #f8f9fa;
+            border-left: 5px solid #dee2e6;
+            opacity: 0.6;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: translateX(0); }
+            50% { transform: translateX(5px); }
+        }
+        
+        .operation-icon {
+            font-size: 28px;
+        }
+        
+        .operation-info {
+            flex: 1;
+        }
+        
+        .operation-name {
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .operation-file {
+            font-size: 14px;
+            color: #6c757d;
+            margin-top: 3px;
+        }
+        
+        .logs-container {
+            max-height: 300px;
+            overflow-y: auto;
+            background: #2d2d2d;
+            color: #0f0;
+            padding: 20px;
+            border-radius: 10px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            margin-top: 20px;
+        }
+        
+        .log-item {
+            margin: 5px 0;
+            padding: 5px;
+        }
+        
+        .log-time {
+            color: #888;
+            margin-right: 10px;
+        }
+        
+        .result-section {
+            display: none;
+        }
+        
+        .result-section.active {
+            display: block;
+        }
+        
+        .result-item {
+            background: #d4edda;
+            border-left: 5px solid #28a745;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+        }
+        
+        .result-item h4 {
+            color: #155724;
+            margin-bottom: 10px;
+        }
+        
+        .result-details {
+            font-size: 14px;
+            color: #666;
+        }
+        
+        .column-selector {
+            max-height: 200px;
+            overflow-y: auto;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            padding: 10px;
+            margin-top: 10px;
+        }
+        
+        .column-item {
+            padding: 8px;
+            margin: 3px 0;
+            background: #f8f9fa;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .column-item:hover {
+            background: #e9ecef;
+        }
+        
+        .column-item.selected {
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔄 CSV Pipeline 完整版</h1>
+            <p>过滤 | 自动分割 | 裁剪 | 翻译标记</p>
+        </div>
+        
+        <!-- 文件选择 -->
+        <div class="card">
+            <h2>📁 选择文件</h2>
+            <button class="btn btn-secondary" onclick="loadFiles()">🔄 刷新文件列表</button>
+            <button class="btn btn-secondary" onclick="selectAll()">✅ 全选</button>
+            <button class="btn btn-secondary" onclick="deselectAll()">❌ 取消全选</button>
+            <div class="file-list" id="fileList">
+                <p style="text-align: center; color: #6c757d;">点击"刷新文件列表"加载文件</p>
+            </div>
+            <div style="margin-top: 15px; text-align: center;">
+                <span id="selectedCount" style="font-weight: bold; color: #667eea;">已选择: 0 个文件</span>
+            </div>
+        </div>
+        
+        <!-- 字段选择 -->
+        <div class="card">
+            <h2>🔍 选择字段</h2>
+            <div class="column-selector" id="columnSelector">
+                <p style="text-align: center; color: #6c757d;">请先选择一个文件</p>
+            </div>
+            <div style="margin-top: 15px; text-align: center;">
+                <button class="btn btn-secondary" onclick="selectAllColumns()">✅ 全选字段</button>
+                <button class="btn btn-secondary" onclick="deselectAllColumns()">❌ 取消字段</button>
+            </div>
+        </div>
+        
+        <!-- 处理选项 -->
+        <div class="card">
+            <h2>⚙️ 处理选项</h2>
+            <div class="controls">
+                <div class="control-group">
+                    <label>📏 裁剪长度 (字符)</label>
+                    <input type="number" id="trimLength" value="325" min="0" max="10000">
+                </div>
+                
+                <div class="control-group">
+                    <label>✅ 启用操作</label>
+                    <div class="checkbox-group">
+                        <div class="checkbox-item checked" data-filter="use_cluster" onclick="toggleCheckbox(this)">
+                            🔍 聚类过滤
+                        </div>
+                        <div class="checkbox-item checked" data-filter="use_long_sender" onclick="toggleCheckbox(this)">
+                            📧 超长发件人过滤
+                        </div>
+                        <div class="checkbox-item checked" data-filter="use_auto_split" onclick="toggleCheckbox(this)">
+                            ✂️ 自动分割
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 开始处理 -->
+        <div class="card">
+            <h2>🚀 开始处理</h2>
+            <div style="text-align: center;">
+                <button class="btn btn-primary" id="startBtn" onclick="startPipeline()">
+                    🚀 开始处理
+                </button>
+            </div>
+        </div>
+        
+        <!-- 进度显示 -->
+        <div class="card progress-section" id="progressSection">
+            <h2>📊 处理进度</h2>
+            <div class="progress-container">
+                <div class="progress-bar" id="progressBar" style="width: 0%">0%</div>
+            </div>
+            <div class="message" id="statusMessage">准备开始...</div>
+            
+            <h3>📋 操作列表</h3>
+            <ul class="operations-list" id="operationsList">
+                <li class="operation-item pending">
+                    <div class="operation-icon">⏳</div>
+                    <div class="operation-info">
+                        <div class="operation-name">等待开始...</div>
+                        <div class="operation-file">暂无操作</div>
+                    </div>
+                </li>
+            </ul>
+            
+            <h3>📝 日志</h3>
+            <div class="logs-container" id="logsContainer">
+                <div class="log-item">
+                    <span class="log-time">[--:--:--]</span>
+                    等待处理开始...
+                </div>
+            </div>
+        </div>
+        
+        <!-- 结果显示 -->
+        <div class="card result-section" id="resultSection">
+            <h2>✅ 处理完成</h2>
+            <div id="resultsList"></div>
+            <div style="text-align: center; margin-top: 20px;">
+                <button class="btn btn-primary" onclick="viewOutput()">📂 查看输出文件</button>
+                <button class="btn btn-secondary" onclick="resetPipeline()">🔄 处理新任务</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let selectedFiles = [];
+        let allFiles = [];
+        let selectedColumns = [];
+        
+        async function loadFiles() {
+            try {
+                const response = await fetch('/api/files');
+                const data = await response.json();
+                allFiles = data.items || [];
+                
+                const fileList = document.getElementById('fileList');
+                if (allFiles.length === 0) {
+                    fileList.innerHTML = '<p style="text-align: center; color: #6c757d;">没有找到CSV文件</p>';
+                    return;
+                }
+                
+                fileList.innerHTML = allFiles.map(file => `
+                    <div class="file-item" data-path="${file.path}" onclick="toggleFile(this)">
+                        <div class="file-icon">📄</div>
+                        <div class="file-info">
+                            <div class="file-name">${file.name}</div>
+                            <div class="file-meta">${file.size} bytes | ${file.modified}</div>
+                        </div>
+                    </div>
+                `).join('');
+                
+            } catch (error) {
+                alert('加载文件失败: ' + error.message);
+            }
+        }
+        
+        function toggleFile(element) {
+            const path = element.dataset.path;
+            element.classList.toggle('selected');
+            
+            if (element.classList.contains('selected')) {
+                if (!selectedFiles.includes(path)) {
+                    selectedFiles.push(path);
+                }
+                // 加载第一个选中文件的列
+                if (selectedFiles.length === 1) {
+                    loadColumns(path);
+                }
+            } else {
+                selectedFiles = selectedFiles.filter(p => p !== path);
+            }
+            
+            updateSelectedCount();
+        }
+        
+        function selectAll() {
+            document.querySelectorAll('.file-item').forEach(item => {
+                item.classList.add('selected');
+            });
+            selectedFiles = allFiles.map(f => f.path);
+            if (selectedFiles.length > 0) {
+                loadColumns(selectedFiles[0]);
+            }
+            updateSelectedCount();
+        }
+        
+        function deselectAll() {
+            document.querySelectorAll('.file-item').forEach(item => {
+                item.classList.remove('selected');
+            });
+            selectedFiles = [];
+            selectedColumns = [];
+            document.getElementById('columnSelector').innerHTML = '<p style="text-align: center; color: #6c757d;">请先选择一个文件</p>';
+            updateSelectedCount();
+        }
+        
+        function updateSelectedCount() {
+            document.getElementById('selectedCount').textContent = `已选择: ${selectedFiles.length} 个文件`;
+        }
+        
+        async function loadColumns(filePath) {
+            try {
+                const response = await fetch(`/api/columns?file_path=${encodeURIComponent(filePath)}`);
+                const data = await response.json();
+                
+                const columnArray = data.columns || data.all_columns || [];
+                selectedColumns = columnArray.map(col => typeof col === 'string' ? col : col.name);
+                
+                const selector = document.getElementById('columnSelector');
+                selector.innerHTML = selectedColumns.map(col => `
+                    <div class="column-item selected" data-column="${col}" onclick="toggleColumn(this, event)">
+                        ✓ ${col}
+                    </div>
+                `).join('');
+                
+            } catch (error) {
+                console.error('加载列失败:', error);
+            }
+        }
+        
+        function toggleColumn(element, event) {
+            event.stopPropagation();
+            element.classList.toggle('selected');
+        }
+        
+        function selectAllColumns() {
+            document.querySelectorAll('.column-item').forEach(item => {
+                item.classList.add('selected');
+            });
+        }
+        
+        function deselectAllColumns() {
+            document.querySelectorAll('.column-item').forEach(item => {
+                item.classList.remove('selected');
+            });
+        }
+        
+        function toggleCheckbox(element) {
+            element.classList.toggle('checked');
+        }
+        
+        async function startPipeline() {
+            if (selectedFiles.length === 0) {
+                alert('请先选择文件');
+                return;
+            }
+            
+            const columns = Array.from(document.querySelectorAll('.column-item.selected'))
+                .map(item => item.dataset.column);
+            
+            if (columns.length === 0) {
+                alert('请选择至少一个字段');
+                return;
+            }
+            
+            const trimLength = parseInt(document.getElementById('trimLength').value) || 325;
+            const useCluster = document.querySelector('[data-filter="use_cluster"]').classList.contains('checked');
+            const useLongSender = document.querySelector('[data-filter="use_long_sender"]').classList.contains('checked');
+            
+            const startBtn = document.getElementById('startBtn');
+            startBtn.disabled = true;
+            startBtn.textContent = '⚡ 处理中...';
+            
+            document.getElementById('progressSection').classList.add('active');
+            document.getElementById('resultSection').classList.remove('active');
+            document.getElementById('operationsList').innerHTML = '<li class="operation-item pending"><div class="operation-icon">⏳</div><div class="operation-info"><div class="operation-name">正在启动...</div></div></li>';
+            
+            try {
+                const response = await fetch('/api/run', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        file_paths: selectedFiles,
+                        columns: columns,
+                        trim_length: trimLength,
+                        use_cluster: useCluster,
+                        use_long_sender: useLongSender
+                    })
+                });
+                
+                if (response.ok) {
+                    startPolling();
+                } else {
+                    const data = await response.json();
+                    alert('启动失败: ' + data.error);
+                    startBtn.disabled = false;
+                    startBtn.textContent = '🚀 开始处理';
+                }
+            } catch (error) {
+                alert('错误: ' + error.message);
+                startBtn.disabled = false;
+                startBtn.textContent = '🚀 开始处理';
+            }
+        }
+        
+        let pollingInterval = null;
+        
+        function startPolling() {
+            if (pollingInterval) clearInterval(pollingInterval);
+            
+            pollingInterval = setInterval(async () => {
+                try {
+                    const response = await fetch('/api/status');
+                    const status = await response.json();
+                    
+                    // 更新进度条
+                    document.getElementById('progressBar').style.width = status.progress + '%';
+                    document.getElementById('progressBar').textContent = status.progress + '%';
+                    
+                    // 更新消息
+                    document.getElementById('statusMessage').textContent = status.message;
+                    
+                    // 更新操作列表
+                    updateOperationsList(status);
+                    
+                    // 更新日志
+                    updateLogs(status.logs || []);
+                    
+                    // 检查是否完成
+                    if (!status.running) {
+                        clearInterval(pollingInterval);
+                        document.getElementById('startBtn').disabled = false;
+                        document.getElementById('startBtn').textContent = '🚀 开始处理';
+                        
+                        if (status.progress === 100) {
+                            showResults(status);
+                        }
+                    }
+                } catch (error) {
+                    console.error('轮询错误:', error);
+                }
+            }, 500);
+        }
+        
+        function updateOperationsList(status) {
+            const list = document.getElementById('operationsList');
+            
+            if (!status.operations || status.operations.length === 0) {
+                list.innerHTML = `
+                    <li class="operation-item running">
+                        <div class="operation-icon">⚡</div>
+                        <div class="operation-info">
+                            <div class="operation-name">${status.current_operation || '处理中'}</div>
+                            <div class="operation-file">${status.message}</div>
+                        </div>
+                    </li>
+                `;
+                return;
+            }
+            
+            list.innerHTML = status.operations.map(op => {
+                const icons = {
+                    '过滤': '🔍',
+                    '自动分割': '✂️',
+                    '裁剪': '🌳',
+                    '翻译': '🌐'
+                };
+                
+                const icon = icons[op.operation] || '📋';
+                const statusClass = op.status === 'completed' ? 'completed' : (op.status === 'running' ? 'running' : 'pending');
+                
+                return `
+                    <li class="operation-item ${statusClass}">
+                        <div class="operation-icon">${icon}</div>
+                        <div class="operation-info">
+                            <div class="operation-name">${op.operation}</div>
+                            <div class="operation-file">文件: ${op.file}</div>
+                        </div>
+                    </li>
+                `;
+            }).join('');
+        }
+        
+        function updateLogs(logs) {
+            const container = document.getElementById('logsContainer');
+            container.innerHTML = logs.map(log => `
+                <div class="log-item">
+                    <span class="log-time">[${log.time}]</span>
+                    ${log.message}
+                </div>
+            `).join('');
+            
+            container.scrollTop = container.scrollHeight;
+        }
+        
+        function showResults(status) {
+            document.getElementById('resultSection').classList.add('active');
+            
+            const resultsList = document.getElementById('resultsList');
+            resultsList.innerHTML = status.results.map(result => `
+                <div class="result-item">
+                    <h4>📄 ${result.input}</h4>
+                    <div class="result-details">
+                        <p><strong>输出文件:</strong> ${result.output.join(', ')}</p>
+                        <p><strong>行数:</strong> ${result.rows}</p>
+                        <p><strong>列数:</strong> ${result.columns}</p>
+                        <p><strong>操作:</strong> ${result.operations.join(' → ')}</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function viewOutput() {
+            window.open('file://' + 'C:/Users/Core/Desktop/son_of_student_C/step3_translated', '_blank');
+        }
+        
+        function resetPipeline() {
+            document.getElementById('progressSection').classList.remove('active');
+            document.getElementById('resultSection').classList.remove('active');
+            selectedFiles = [];
+            deselectAll();
+            deselectAllColumns();
+        }
+        
+        // 页面加载时自动加载文件
+        window.onload = loadFiles;
+    </script>
+</body>
+</html>

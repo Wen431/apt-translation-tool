@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>预览API测试</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; background: #1a1a1a; color: #fff; }
+        button { padding: 10px 20px; margin: 5px; cursor: pointer; background: #007bff; color: white; border: none; border-radius: 5px; }
+        button:hover { background: #0056b3; }
+        pre { background: #2d2d2d; padding: 15px; border-radius: 5px; overflow-x: auto; margin: 10px 0; }
+        .error { color: #ff6b6b; }
+        .success { color: #51cf66; }
+        input { padding: 10px; margin: 5px; border: 1px solid #555; border-radius: 5px; background: #333; color: #fff; width: 400px; }
+    </style>
+</head>
+<body>
+    <h1>预览API调试工具</h1>
+    
+    <div>
+        <label>CSV文件路径：</label><br>
+        <input type="text" id="filePath" value="C:/Users/Core/Desktop/son_of_student_C/test.csv">
+        <button onclick="testPreview()">测试预览API</button>
+    </div>
+    
+    <div id="result"></div>
+    
+    <script>
+        async function testPreview() {
+            const filePath = document.getElementById('filePath').value;
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = '<p>正在测试...</p>';
+            
+            try {
+                const url = `http://localhost:8899/api/preview/${encodeURIComponent(filePath)}?rows=3`;
+                console.log('请求URL:', url);
+                
+                const response = await fetch(url);
+                const data = await response.json();
+                
+                console.log('完整响应:', data);
+                
+                let html = '<h2 class="success">API响应成功</h2>';
+                html += '<h3>数据结构分析：</h3>';
+                html += `<p>success: ${data.success}</p>`;
+                html += `<p>columns 类型: ${typeof data.columns}, 是否为数组: ${Array.isArray(data.columns)}</p>`;
+                html += `<p>rows 类型: ${typeof data.rows}, 是否为数组: ${Array.isArray(data.rows)}</p>`;
+                html += `<p>row_count: ${data.row_count}</p>`;
+                
+                if (data.columns && data.columns.length > 0) {
+                    html += '<h3>columns[0] 分析：</h3>';
+                    html += `<p>值: <strong>${data.columns[0]}</strong></p>`;
+                    html += `<p>类型: ${typeof data.columns[0]}</p>`;
+                }
+                
+                if (data.rows && data.rows.length > 0) {
+                    html += '<h3>rows[0] 分析：</h3>';
+                    html += `<p>值: <pre>${JSON.stringify(data.rows[0], null, 2)}</pre></p>`;
+                    html += `<p>类型: ${typeof data.rows[0]}</p>`;
+                    html += `<p>是否为数组: ${Array.isArray(data.rows[0])}</p>`;
+                    
+                    if (data.rows[0] && data.rows[0].length > 0) {
+                        html += '<h3>rows[0][0] 分析：</h3>';
+                        html += `<p>值: <strong>${data.rows[0][0]}</strong></p>`;
+                        html += `<p>类型: ${typeof data.rows[0][0]}</p>`;
+                    }
+                }
+                
+                html += '<h3>完整JSON：</h3>';
+                html += `<pre>${JSON.stringify(data, null, 2)}</pre>`;
+                
+                resultDiv.innerHTML = html;
+                
+            } catch (error) {
+                console.error('错误:', error);
+                resultDiv.innerHTML = `<h2 class="error">请求失败</h2><p>${error.message}</p><pre>${error.stack}</pre>`;
+            }
+        }
+        
+        // 页面加载时自动测试
+        window.onload = testPreview;
+    </script>
+</body>
+</html>

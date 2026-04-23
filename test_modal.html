@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>模态框测试</title>
+    <style>
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal.hidden {
+            display: none !important;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            max-width: 90%;
+            max-height: 90vh;
+            overflow: auto;
+            position: relative;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 8px;
+            border: 1px solid #ddd;
+            text-align: left;
+        }
+
+        th {
+            background: #f2f2f2;
+        }
+    </style>
+</head>
+<body>
+    <h1>模态框测试</h1>
+    <button onclick="testModal()">测试模态框</button>
+    
+    <div id="preview-modal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>数据预览</h2>
+                <button class="close-btn" onclick="hideModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <table id="preview-table">
+                    <thead></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function testModal() {
+            const previewModal = document.getElementById('preview-modal');
+            console.log('准备显示模态框，当前类:', previewModal.className);
+            
+            previewModal.classList.remove('hidden');
+            console.log('模态框显示后类:', previewModal.className);
+            
+            previewModal.style.display = 'flex';
+            
+            // 测试表格渲染
+            const columns = ['姓名', '年龄', '城市'];
+            const rows = [
+                {'姓名': '张三', '年龄': '25', '城市': '北京'},
+                {'姓名': '李四', '年龄': '30', '城市': '上海'}
+            ];
+            
+            renderTestTable(columns, rows);
+        }
+        
+        function hideModal() {
+            const previewModal = document.getElementById('preview-modal');
+            previewModal.classList.add('hidden');
+            previewModal.style.display = 'none';
+        }
+        
+        function renderTestTable(columns, rows) {
+            const table = document.getElementById('preview-table');
+            const thead = table.querySelector('thead');
+            const tbody = table.querySelector('tbody');
+            
+            // 渲染表头
+            thead.innerHTML = '';
+            const headerRow = document.createElement('tr');
+            columns.forEach(col => {
+                const th = document.createElement('th');
+                th.textContent = col;
+                headerRow.appendChild(th);
+            });
+            thead.appendChild(headerRow);
+            
+            // 渲染数据行
+            tbody.innerHTML = '';
+            rows.forEach(row => {
+                const tr = document.createElement('tr');
+                columns.forEach(col => {
+                    const td = document.createElement('td');
+                    td.textContent = row[col] || '';
+                    tr.appendChild(td);
+                });
+                tbody.appendChild(tr);
+            });
+            
+            console.log('表格渲染完成');
+        }
+    </script>
+</body>
+</html>

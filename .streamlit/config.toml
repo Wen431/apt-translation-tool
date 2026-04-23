@@ -1,0 +1,11 @@
+[server]
+headless = true
+runOnSave = false
+port = 8506
+
+[logger]
+level = "info"
+
+[browser]
+serverAddress = "localhost"
+serverPort = 8506

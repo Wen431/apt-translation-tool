@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>测试特定文件</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; background: #1a1a1a; color: #fff; }
+        pre { background: #2d2d2d; padding: 15px; border-radius: 5px; overflow-x: auto; margin: 10px 0; max-height: 400px; }
+        .error { color: #ff6b6b; }
+        .success { color: #51cf66; }
+    </style>
+</head>
+<body>
+    <h1>测试特定CSV文件</h1>
+    <p>文件名: 嵌入APT确定(腾蛟新增)-20260407_102248(1).csv</p>
+    
+    <div id="result"></div>
+    
+    <script>
+        async function testFile() {
+            const fileName = "嵌入APT确定(腾蛟新增)-20260407_102248(1).csv";
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = '<p>正在测试...</p>';
+            
+            try {
+                // 测试列信息API
+                const colsUrl = `http://localhost:8899/api/columns/${encodeURIComponent(fileName)}`;
+                resultDiv.innerHTML += `<p class="success">请求列信息: ${colsUrl}</p>`;
+                
+                const colsRes = await fetch(colsUrl);
+                const colsData = await colsRes.json();
+                
+                resultDiv.innerHTML += `<h2 class="success">列信息响应：</h2>`;
+                resultDiv.innerHTML += `<pre>${JSON.stringify(colsData, null, 2)}</pre>`;
+                
+                if (colsData.columns) {
+                    resultDiv.innerHTML += `<h3>列数据分析：</h3>`;
+                    resultDiv.innerHTML += `<p>列数: ${colsData.columns.length}</p>`;
+                    resultDiv.innerHTML += `<p>列类型: ${typeof colsData.columns}</p>`;
+                    resultDiv.innerHTML += `<p>是否数组: ${Array.isArray(colsData.columns)}</p>`;
+                    
+                    if (colsData.columns.length > 0) {
+                        resultDiv.innerHTML += `<h3>前5列详情：</h3>`;
+                        for (let i = 0; i < Math.min(5, colsData.columns.length); i++) {
+                            const col = colsData.columns[i];
+                            resultDiv.innerHTML += `<p>[${i}] 值: "${col}" 类型: ${typeof col}</p>`;
+                        }
+                    }
+                }
+                
+                // 测试预览API
+                const previewUrl = `http://localhost:8899/api/preview/${encodeURIComponent(fileName)}?rows=3`;
+                resultDiv.innerHTML += `<h2>请求预览数据: ${previewUrl}</h2>`;
+                
+                const previewRes = await fetch(previewUrl);
+                const previewData = await previewRes.json();
+                
+                resultDiv.innerHTML += `<h2 class="success">预览响应：</h2>`;
+                resultDiv.innerHTML += `<pre>${JSON.stringify(previewData, null, 2)}</pre>`;
+                
+                if (previewData.columns) {
+                    resultDiv.innerHTML += `<h3>预览列数据分析：</h3>`;
+                    resultDiv.innerHTML += `<p>列数: ${previewData.columns.length}</p>`;
+                    
+                    if (previewData.columns.length > 0) {
+                        resultDiv.innerHTML += `<h3>前5列详情：</h3>`;
+                        for (let i = 0; i < Math.min(5, previewData.columns.length); i++) {
+                            const col = previewData.columns[i];
+                            resultDiv.innerHTML += `<p>[${i}] 值: "${col}" 类型: ${typeof col}</p>`;
+                        }
+                    }
+                }
+                
+                if (previewData.rows && previewData.rows.length > 0) {
+                    resultDiv.innerHTML += `<h3>第一行数据分析：</h3>`;
+                    resultDiv.innerHTML += `<p>类型: ${typeof previewData.rows[0]}</p>`;
+                    resultDiv.innerHTML += `<p>是否数组: ${Array.isArray(previewData.rows[0])}</p>`;
+                    resultDiv.innerHTML += `<pre>${JSON.stringify(previewData.rows[0], null, 2)}</pre>`;
+                }
+                
+            } catch (error) {
+                console.error('错误:', error);
+                resultDiv.innerHTML += `<h2 class="error">请求失败</h2><p>${error.message}</p>`;
+            }
+        }
+        
+        window.onload = testFile;
+    </script>
+</body>
+</html>

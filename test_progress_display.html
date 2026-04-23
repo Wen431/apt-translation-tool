@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>实时进度显示测试</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .status-card {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .progress-container {
+            background: #e9ecef;
+            border-radius: 10px;
+            height: 30px;
+            overflow: hidden;
+            margin: 15px 0;
+        }
+        
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px;
+            transition: width 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+        
+        .message {
+            font-size: 18px;
+            color: #495057;
+            margin: 15px 0;
+            padding: 15px;
+            background: white;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .operations-list {
+            list-style: none;
+            padding: 0;
+        }
+        
+        .operation-item {
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            transition: all 0.3s ease;
+        }
+        
+        .operation-item.running {
+            background: linear-gradient(90deg, #fff3cd 0%, #ffeeba 100%);
+            border-left: 4px solid #ffc107;
+            animation: pulse 1.5s infinite;
+        }
+        
+        .operation-item.completed {
+            background: linear-gradient(90deg, #d4edda 0%, #c3e6cb 100%);
+            border-left: 4px solid #28a745;
+        }
+        
+        .operation-item.pending {
+            background: #f8f9fa;
+            border-left: 4px solid #dee2e6;
+            opacity: 0.6;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: translateX(0); }
+            50% { transform: translateX(5px); }
+        }
+        
+        .operation-icon {
+            font-size: 24px;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .operation-info {
+            flex: 1;
+        }
+        
+        .operation-name {
+            font-weight: bold;
+            font-size: 16px;
+            color: #333;
+        }
+        
+        .operation-file {
+            font-size: 14px;
+            color: #666;
+            margin-top: 5px;
+        }
+        
+        .operation-status {
+            font-size: 12px;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-weight: bold;
+        }
+        
+        .operation-status.running {
+            background: #ffc107;
+            color: #856404;
+        }
+        
+        .operation-status.completed {
+            background: #28a745;
+            color: white;
+        }
+        
+        .operation-status.pending {
+            background: #6c757d;
+            color: white;
+        }
+        
+        .details {
+            background: #f1f3f5;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 10px;
+            font-family: monospace;
+            font-size: 13px;
+        }
+        
+        button {
+            padding: 15px 40px;
+            font-size: 18px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+        
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .controls {
+            text-align: center;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔄 任务管线实时进度显示</h1>
+        
+        <div class="controls">
+            <button id="startBtn" onclick="startPipeline()">🚀 开始处理</button>
+        </div>
+        
+        <div class="status-card">
+            <h3>📊 总体进度</h3>
+            <div class="progress-container">
+                <div class="progress-bar" id="progressBar" style="width: 0%">0%</div>
+            </div>
+            <div class="message" id="message">等待开始...</div>
+        </div>
+        
+        <div class="status-card">
+            <h3>📋 操作详情</h3>
+            <ul class="operations-list" id="operationsList">
+                <li class="operation-item pending">
+                    <div class="operation-icon">⏳</div>
+                    <div class="operation-info">
+                        <div class="operation-name">等待开始...</div>
+                        <div class="operation-file">暂无</div>
+                    </div>
+                    <div class="operation-status pending">等待</div>
+                </li>
+            </ul>
+        </div>
+        
+        <div class="status-card" id="detailsCard" style="display: none;">
+            <h3>📝 详细信息</h3>
+            <pre class="details" id="details"></pre>
+        </div>
+    </div>
+    
+    <script>
+        let pollingInterval = null;
+        
+        async function startPipeline() {
+            document.getElementById('startBtn').disabled = true;
+            document.getElementById('message').textContent = '正在启动任务...';
+            
+            try {
+                const response = await fetch('/api/run', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        files: [{path: 'test.csv'}],
+                        columns: ['column1', 'column2'],
+                        operation: 'extract'
+                    })
+                });
+                
+                if (response.ok) {
+                    document.getElementById('message').textContent = '任务已启动，正在处理...';
+                    startPolling();
+                } else {
+                    alert('启动失败');
+                    document.getElementById('startBtn').disabled = false;
+                }
+            } catch (error) {
+                alert('错误: ' + error.message);
+                document.getElementById('startBtn').disabled = false;
+            }
+        }
+        
+        function startPolling() {
+            if (pollingInterval) clearInterval(pollingInterval);
+            
+            pollingInterval = setInterval(async () => {
+                try {
+                    const response = await fetch('/api/status');
+                    const status = await response.json();
+                    
+                    // 更新进度条
+                    document.getElementById('progressBar').style.width = status.progress + '%';
+                    document.getElementById('progressBar').textContent = status.progress + '%';
+                    
+                    // 更新消息
+                    document.getElementById('message').textContent = status.message;
+                    
+                    // 更新操作列表
+                    updateOperationsList(status);
+                    
+                    // 更新详细信息
+                    if (status.details && Object.keys(status.details).length > 0) {
+                        document.getElementById('detailsCard').style.display = 'block';
+                        document.getElementById('details').textContent = JSON.stringify(status.details, null, 2);
+                    }
+                    
+                    // 检查是否完成
+                    if (!status.running) {
+                        clearInterval(pollingInterval);
+                        document.getElementById('startBtn').disabled = false;
+                        
+                        if (status.progress === 100) {
+                            document.getElementById('message').textContent = '✅ 所有任务完成！';
+                        }
+                    }
+                } catch (error) {
+                    console.error('轮询错误:', error);
+                }
+            }, 500);  // 每500ms轮询一次
+        }
+        
+        function updateOperationsList(status) {
+            const list = document.getElementById('operationsList');
+            
+            if (!status.operations || status.operations.length === 0) {
+                list.innerHTML = `
+                    <li class="operation-item pending">
+                        <div class="operation-icon">⏳</div>
+                        <div class="operation-info">
+                            <div class="operation-name">${status.message || '准备中...'}</div>
+                            <div class="operation-file">当前操作: ${status.current_operation || '未知'}</div>
+                        </div>
+                        <div class="operation-status ${status.running ? 'running' : 'pending'}">
+                            ${status.running ? '运行中' : '等待'}
+                        </div>
+                    </li>
+                `;
+                return;
+            }
+            
+            list.innerHTML = status.operations.map(op => {
+                const icons = {
+                    '过滤': '🔍',
+                    '自动分割': '✂️',
+                    '裁剪': '🌳',
+                    '翻译': '🌐'
+                };
+                
+                return `
+                    <li class="operation-item ${op.status}">
+                        <div class="operation-icon">${icons[op.operation] || '📋'}</div>
+                        <div class="operation-info">
+                            <div class="operation-name">${op.operation}</div>
+                            <div class="operation-file">文件: ${op.file}</div>
+                        </div>
+                        <div class="operation-status ${op.status}">
+                            ${op.status === 'running' ? '⚡ 运行中' : '✓ 完成'}
+                        </div>
+                    </li>
+                `;
+            }).join('');
+        }
+        
+        // 页面加载时立即获取状态
+        window.onload = async () => {
+            try {
+                const response = await fetch('/api/status');
+                const status = await response.json();
+                if (status.running) {
+                    startPolling();
+                }
+            } catch (error) {
+                console.error('获取状态失败:', error);
+            }
+        };
+    </script>
+</body>
+</html>

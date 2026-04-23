@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>预览功能验证测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .test-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .test-section {
+            margin-bottom: 30px;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .test-btn {
+            padding: 10px 20px;
+            margin: 5px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .test-btn:hover {
+            background: #0056b3;
+        }
+        .test-btn.success {
+            background: #28a745;
+        }
+        .test-btn.success:hover {
+            background: #218838;
+        }
+        .test-btn.danger {
+            background: #dc3545;
+        }
+        .test-btn.danger:hover {
+            background: #c82333;
+        }
+        .test-result {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 5px;
+            font-family: monospace;
+            white-space: pre-wrap;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        .test-result.success {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        .test-result.error {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        .test-result.info {
+            background: #d1ecf1;
+            border: 1px solid #bee5eb;
+            color: #0c5460;
+        }
+        h2 {
+            color: #333;
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 10px;
+        }
+        h3 {
+            color: #555;
+            margin-top: 20px;
+        }
+        .function-list {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        .function-item {
+            margin: 5px 0;
+            padding: 5px;
+            border-left: 3px solid #007bff;
+            background: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <h1>预览功能验证测试</h1>
+        
+        <div class="test-section">
+            <h2>1. 基础API测试</h2>
+            <button class="test-btn" onclick="testAPIConnection()">测试API连接</button>
+            <button class="test-btn" onclick="testColumnAPI()">测试列信息API</button>
+            <button class="test-btn" onclick="testPreviewAPI()">测试预览API</button>
+            <div id="api-result" class="test-result info">等待测试...</div>
+        </div>
+
+        <div class="test-section">
+            <h2>2. JavaScript函数验证</h2>
+            <button class="test-btn" onclick="testJavaScriptFunctions()">验证所有函数</button>
+            <button class="test-btn" onclick="testWindowObject()">验证window对象绑定</button>
+            <div id="js-result" class="test-result info">等待测试...</div>
+        </div>
+
+        <div class="test-section">
+            <h2>3. 模态框功能测试</h2>
+            <button class="test-btn" onclick="testModalDisplay()">测试模态框显示</button>
+            <button class="test-btn" onclick="testModalHide()">测试模态框隐藏</button>
+            <button class="test-btn" onclick="testModalClasses()">测试模态框类</button>
+            <div id="modal-result" class="test-result info">等待测试...</div>
+        </div>
+
+        <div class="test-section">
+            <h2>4. 完整预览流程测试</h2>
+            <button class="test-btn" onclick="testFullPreview()">测试完整预览流程</button>
+            <button class="test-btn danger" onclick="clearAllResults()">清除所有结果</button>
+            <div id="full-result" class="test-result info">等待测试...</div>
+        </div>
+
+        <div class="test-section">
+            <h2>5. 系统状态</h2>
+            <div class="function-list">
+                <h3>检查关键函数:</h3>
+                <div id="function-check" class="function-item">检查中...</div>
+                <div id="css-check" class="function-item">CSS检查中...</div>
+                <div id="server-check" class="function-item">服务器检查中...</div>
+            </div>
+        </div>
+    </div>
+
+    <script src="static/script.js"></script>
+    <script>
+        // 通用日志函数
+        function logResult(elementId, message, type = 'info') {
+            const element = document.getElementById(elementId);
+            const timestamp = new Date().toLocaleTimeString();
+            const className = `test-result ${type}`;
+            element.innerHTML += `[${timestamp}] ${message}\n`;
+            element.className = className;
+            element.scrollTop = element.scrollHeight;
+        }
+
+        // 清除结果
+        function clearResults(elementId) {
+            const element = document.getElementById(elementId);
+            element.innerHTML = '';
+            element.className = 'test-result info';
+        }
+
+        function clearAllResults() {
+            clearResults('api-result');
+            clearResults('js-result');
+            clearResults('modal-result');
+            clearResults('full-result');
+        }
+
+        // API测试
+        function testAPIConnection() {
+            clearResults('api-result');
+            logResult('api-result', '开始测试API连接...', 'info');
+            
+            fetch('http://localhost:8002/api/files')
+                .then(response => {
+                    if (response.ok) {
+                        return response.json();
+                    } else {
+                        throw new Error(`API请求失败: ${response.status}`);
+                    }
+                })
+                .then(data => {
+                    logResult('api-result', '✅ API连接成功', 'success');
+                    logResult('api-result', `文件数量: ${data.items.length}`, 'info');
+                    logResult('api-result', `当前目录: ${data.current_dir}`, 'info');
+                })
+                .catch(error => {
+                    logResult('api-result', `❌ API连接失败: ${error.message}`, 'error');
+                });
+        }
+
+        function testColumnAPI() {
+            clearResults('api-result');
+            logResult('api-result', '开始测试列信息API...', 'info');
+            
+            const testPath = 'C:/Users/Core/Desktop/son_of_student_C/test.csv';
+            fetch(`http://localhost:8002/api/columns?file_path=${encodeURIComponent(testPath)}`)
+                .then(response => {
+                    if (response.ok) {
+                        return response.json();
+                    } else {
+                        throw new Error(`API请求失败: ${response.status}`);
+                    }
+                })
+                .then(data => {
+                    logResult('api-result', '✅ 列信息API成功', 'success');
+                    logResult('api-result', `文件名: ${data.file_name}`, 'info');
+                    logResult('api-result', `列数量: ${data.columns.length}`, 'info');
+                    logResult('api-result', `列名: ${data.columns.join(', ')}`, 'info');
+                })
+                .catch(error => {
+                    logResult('api-result', `❌ 列信息API失败: ${error.message}`, 'error');
+                });
+        }
+
+        function testPreviewAPI() {
+            clearResults('api-result');
+            logResult('api-result', '开始测试预览API...', 'info');
+            
+            const testPath = 'C:/Users/Core/Desktop/son_of_student_C/test.csv';
+            const selectedColumns = ['姓名', '年龄', '城市'];
+            
+            fetch(`http://localhost:8002/api/preview?file_path=${encodeURIComponent(testPath)}&rows=5&selected_columns=${selectedColumns.join(',')}`)
+                .then(response => {
+                    if (response.ok) {
+                        return response.json();
+                    } else {
+                        throw new Error(`API请求失败: ${response.status}`);
+                    }
+                })
+                .then(data => {
+                    logResult('api-result', '✅ 预览API成功', 'success');
+                    logResult('api-result', `文件名: ${data.filename}`, 'info');
+                    logResult('api-result', `总行数: ${data.total_rows}`, 'info');
+                    logResult('api-result', `实际预览行数: ${data.actual_preview_rows}`, 'info');
+                    logResult('api-result', `文件大小: ${data.file_size} bytes`, 'info');
+                })
+                .catch(error => {
+                    logResult('api-result', `❌ 预览API失败: ${error.message}`, 'error');
+                });
+        }
+
+        // JavaScript函数测试
+        function testJavaScriptFunctions() {
+            clearResults('js-result');
+            logResult('js-result', '开始验证JavaScript函数...', 'info');
+            
+            const functions = [
+                'previewFile',
+                'fetchFieldSelection',
+                'renderFieldCheckboxes',
+                'renderPreviewTable',
+                'hidePreviewModal',
+                'closePreviewModal',
+                'loadFiles',
+                'addOrUpdateLog'
+            ];
+            
+            let allFunctionsExist = true;
+            functions.forEach(funcName => {
+                const exists = typeof window[funcName] === 'function';
+                const status = exists ? '✅' : '❌';
+                const message = `${status} ${funcName}: ${exists ? '存在' : '不存在'}`;
+                logResult('js-result', message, exists ? 'success' : 'error');
+                if (!exists) allFunctionsExist = false;
+            });
+            
+            if (allFunctionsExist) {
+                logResult('js-result', '✅ 所有函数都存在且正确绑定到window对象', 'success');
+            } else {
+                logResult('js-result', '❌ 部分函数缺失或绑定错误', 'error');
+            }
+        }
+
+        function testWindowObject() {
+            clearResults('js-result');
+            logResult('js-result', '检查window对象绑定...', 'info');
+            
+            // 检查关键属性
+            const properties = ['currentPreviewFilePath'];
+            properties.forEach(prop => {
+                const exists = window[prop] !== undefined;
+                const status = exists ? '✅' : '❌';
+                logResult('js-result', `${status} ${prop}: ${exists ? '存在' : '不存在'}`, exists ? 'success' : 'error');
+            });
+            
+            // 检查DOM元素
+            const elements = ['preview-modal', 'preview-table', 'field-checkboxes'];
+            elements.forEach(id => {
+                const element = document.getElementById(id);
+                const exists = element !== null;
+                const status = exists ? '✅' : '❌';
+                logResult('js-result', `${status} ${id}: ${exists ? '存在' : '不存在'}`, exists ? 'success' : 'error');
+            });
+        }
+
+        // 模态框测试
+        function testModalDisplay() {
+            clearResults('modal-result');
+            logResult('modal-result', '测试模态框显示...', 'info');
+            
+            const modal = document.getElementById('preview-modal');
+            if (!modal) {
+                logResult('modal-result', '❌ 找不到模态框元素', 'error');
+                return;
+            }
+            
+            // 显示模态框
+            modal.classList.remove('hidden');
+            modal.classList.add('active');
+            
+            setTimeout(() => {
+                const classes = modal.className;
+                const hasActive = classes.includes('active');
+                const hasHidden = classes.includes('hidden');
+                
+                logResult('modal-result', `模态框类: ${classes}`, 'info');
+                logResult('modal-result', `包含active类: ${hasActive}`, hasActive ? 'success' : 'error');
+                logResult('modal-result', `包含hidden类: ${hasHidden}`, !hasHidden ? 'success' : 'error');
+                
+                if (hasActive && !hasHidden) {
+                    logResult('modal-result', '✅ 模态框显示成功', 'success');
+                } else {
+                    logResult('modal-result', '❌ 模态框显示失败', 'error');
+                }
+            }, 100);
+        }
+
+        function testModalHide() {
+            clearResults('modal-result');
+            logResult('modal-result', '测试模态框隐藏...', 'info');
+            
+            const modal = document.getElementById('preview-modal');
+            if (!modal) {
+                logResult('modal-result', '❌ 找不到模态框元素', 'error');
+                return;
+            }
+            
+            // 首先显示模态框
+            modal.classList.remove('hidden');
+            modal.classList.add('active');
+            
+            setTimeout(() => {
+                // 然后隐藏模态框
+                modal.classList.add('hidden');
+                modal.classList.remove('active');
+                
+                setTimeout(() => {
+                    const classes = modal.className;
+                    const hasActive = classes.includes('active');
+                    const hasHidden = classes.includes('hidden');
+                    
+                    logResult('modal-result', `模态框类: ${classes}`, 'info');
+                    logResult('modal-result', `包含active类: ${hasActive}`, !hasActive ? 'success' : 'error');
+                    logResult('modal-result', `包含hidden类: ${hasHidden}`, hasHidden ? 'success' : 'error');
+                    
+                    if (!hasActive && hasHidden) {
+                        logResult('modal-result', '✅ 模态框隐藏成功', 'success');
+                    } else {
+                        logResult('modal-result', '❌ 模态框隐藏失败', 'error');
+                    }
+                }, 100);
+            }, 100);
+        }
+
+        function testModalClasses() {
+            clearResults('modal-result');
+            logResult('modal-result', '测试模态框CSS类...', 'info');
+            
+            const modal = document.getElementById('preview-modal');
+            if (!modal) {
+                logResult('modal-result', '❌ 找不到模态框元素', 'error');
+                return;
+            }
+            
+            // 测试初始状态
+            logResult('modal-result', `初始状态 - 类: ${modal.className}`, 'info');
+            
+            // 测试显示状态
+            modal.classList.remove('hidden');
+            modal.classList.add('active');
+            logResult('modal-result', `显示状态 - 类: ${modal.className}`, 'info');
+            
+            // 测试隐藏状态
+            modal.classList.add('hidden');
+            modal.classList.remove('active');
+            logResult('modal-result', `隐藏状态 - 类: ${modal.className}`, 'info');
+            
+            // 检查CSS样式
+            const computedStyle = window.getComputedStyle(modal);
+            logResult('modal-result', `display值: ${computedStyle.display}`, 'info');
+            logResult('modal-result', `z-index值: ${computedStyle.zIndex}`, 'info');
+        }
+
+        // 完整预览流程测试
+        function testFullPreview() {
+            clearResults('full-result');
+            logResult('full-result', '开始完整预览流程测试...', 'info');
+            
+            const testPath = 'C:/Users/Core/Desktop/son_of_student_C/test.csv';
+            
+            // 步骤1: 测试列信息获取
+            fetch(`http://localhost:8002/api/columns?file_path=${encodeURIComponent(testPath)}`)
+                .then(response => response.json())
+                .then(columnData => {
+                    logResult('full-result', '✅ 步骤1: 获取列信息成功', 'success');
+                    logResult('full-result', `列数: ${columnData.columns.length}`, 'info');
+                    
+                    // 步骤2: 测试预览数据获取
+                    const selectedColumns = columnData.columns.slice(0, 3);
+                    return fetch(`/api/preview?file_path=${encodeURIComponent(testPath)}&rows=5&selected_columns=${selectedColumns.join(',')}`);
+                })
+                .then(response => response.json())
+                .then(previewData => {
+                    logResult('full-result', '✅ 步骤2: 获取预览数据成功', 'success');
+                    logResult('full-result', `预览行数: ${previewData.sample_data.length}`, 'info');
+                    
+                    // 步骤3: 测试模态框显示
+                    const modal = document.getElementById('preview-modal');
+                    if (modal) {
+                        modal.classList.remove('hidden');
+                        modal.classList.add('active');
+                        logResult('full-result', '✅ 步骤3: 模态框显示成功', 'success');
+                        
+                        // 步骤4: 测试表格渲染
+                        const table = document.getElementById('preview-table');
+                        if (table) {
+                            logResult('full-result', '✅ 步骤4: 找到预览表格', 'success');
+                            logResult('full-result', '🎉 完整预览流程测试成功！', 'success');
+                        } else {
+                            logResult('full-result', '❌ 步骤4: 找不到预览表格', 'error');
+                        }
+                    } else {
+                        logResult('full-result', '❌ 步骤3: 找不到模态框', 'error');
+                    }
+                })
+                .catch(error => {
+                    logResult('full-result', `❌ 预览流程测试失败: ${error.message}`, 'error');
+                });
+        }
+
+        // 页面加载完成后自动运行检查
+        window.addEventListener('load', function() {
+            // 检查关键函数
+            const functionCheck = document.getElementById('function-check');
+            const requiredFunctions = ['previewFile', 'fetchFieldSelection', 'renderFieldCheckboxes'];
+            let allFunctionsExist = true;
+            
+            requiredFunctions.forEach(funcName => {
+                const exists = typeof window[funcName] === 'function';
+                const status = exists ? '✅' : '❌';
+                const message = `${status} ${funcName}: ${exists ? '存在' : '不存在'}`;
+                functionCheck.innerHTML += message + '<br>';
+                if (!exists) allFunctionsExist = false;
+            });
+            
+            if (allFunctionsExist) {
+                functionCheck.style.borderLeft = '3px solid #28a745';
+                functionCheck.style.background = '#d4edda';
+            } else {
+                functionCheck.style.borderLeft = '3px solid #dc3545';
+                functionCheck.style.background = '#f8d7da';
+            }
+            
+            // 检查CSS
+            const cssCheck = document.getElementById('css-check');
+            const modal = document.getElementById('preview-modal');
+            if (modal) {
+                const computedStyle = window.getComputedStyle(modal);
+                cssCheck.innerHTML = `✅ 模态框CSS样式存在<br>display: ${computedStyle.display}<br>z-index: ${computedStyle.zIndex}`;
+                cssCheck.style.borderLeft = '3px solid #28a745';
+                cssCheck.style.background = '#d4edda';
+            } else {
+                cssCheck.innerHTML = '❌ 找不到模态框元素';
+                cssCheck.style.borderLeft = '3px solid #dc3545';
+                cssCheck.style.background = '#f8d7da';
+            }
+            
+            // 检查服务器
+            const serverCheck = document.getElementById('server-check');
+            serverCheck.innerHTML = '🔄 检查服务器状态...';
+            
+            fetch('http://localhost:8002/api/files')
+                .then(response => {
+                    if (response.ok) {
+                        serverCheck.innerHTML = '✅ 服务器正常运行';
+                        serverCheck.style.borderLeft = '3px solid #28a745';
+                        serverCheck.style.background = '#d4edda';
+                    } else {
+                        serverCheck.innerHTML = '❌ 服务器响应异常';
+                        serverCheck.style.borderLeft = '3px solid #dc3545';
+                        serverCheck.style.background = '#f8d7da';
+                    }
+                })
+                .catch(error => {
+                    serverCheck.innerHTML = `❌ 服务器连接失败: ${error.message}`;
+                    serverCheck.style.borderLeft = '3px solid #dc3545';
+                    serverCheck.style.background = '#f8d7da';
+                });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+﻿sender,rcpt,subject,content,@timestamp
+john@example.com,jane@example.com,Hello World,"This is a test email message",2024-01-01T10:00:00Z
+alice@example.com,bob@example.com,Test Email,"Another test message",2024-01-01T11:00:00Z
+charlie@example.com,david@example.com,Meeting Reminder,"Don't forget our meeting at 2pm",2024-01-01T12:00:00Z
+eve@example.com,frank@example.com,Project Update,"Project status: 75% complete",2024-01-01T13:00:00Z
+grace@example.com,henry@example.com,Lunch Tomorrow,"Let's meet for lunch tomorrow",2024-01-01T14:00:00Z

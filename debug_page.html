@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>调试预览功能</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .button { background: #007bff; color: white; padding: 10px 20px; margin: 10px; border: none; border-radius: 5px; cursor: pointer; }
+        .button:hover { background: #0056b3; }
+        .log { background: #f8f9fa; padding: 15px; border-radius: 5px; margin: 10px 0; max-height: 400px; overflow-y: auto; }
+        .error { color: red; }
+        .success { color: green; }
+        .info { color: blue; }
+    </style>
+</head>
+<body>
+    <h1>调试预览功能</h1>
+    
+    <div>
+        <button class="button" onclick="testDebugPreview()">测试调试预览</button>
+        <button class="button" onclick="clearLog()">清空日志</button>
+    </div>
+    
+    <div id="log" class="log">
+        <div class="info">等待测试...</div>
+    </div>
+
+    <script src="debug_preview.js"></script>
+    <script>
+        function log(message, type = 'info') {
+            const logDiv = document.getElementById('log');
+            const timestamp = new Date().toLocaleTimeString();
+            const className = type;
+            logDiv.innerHTML += `<div class="${className}">[${timestamp}] ${message}</div>`;
+            logDiv.scrollTop = logDiv.scrollHeight;
+        }
+        
+        function clearLog() {
+            document.getElementById('log').innerHTML = '<div class="info">日志已清空</div>';
+        }
+        
+        function testDebugPreview() {
+            log('开始测试调试预览功能...', 'info');
+            window.testDebugPreview();
+        }
+        
+        // 页面加载完成后显示调试脚本
+        document.addEventListener('DOMContentLoaded', function() {
+            log('调试页面已加载', 'success');
+            log('可以点击"测试调试预览"按钮来测试预览功能', 'info');
+        });
+    </script>
+</body>
+</html>

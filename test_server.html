@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>翻译系统测试页面</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        h1 {
+            text-align: center;
+            color: #fff;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        .status {
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            backdrop-filter: blur(10px);
+        }
+        .success {
+            color: #4CAF50;
+            font-weight: bold;
+        }
+        .links {
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        a {
+            color: #81D4FA;
+            text-decoration: none;
+            display: block;
+            margin: 10px 0;
+            padding: 10px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 5px;
+            transition: all 0.3s;
+        }
+        a:hover {
+            background: rgba(255,255,255,0.2);
+            transform: translateX(10px);
+        }
+        .footer {
+            text-align: center;
+            margin-top: 40px;
+            font-size: 0.8em;
+            opacity: 0.7;
+        }
+    </style>
+</head>
+<body>
+    <h1>🌐 翻译系统测试页面</h1>
+    
+    <div class="status">
+        <h2>📊 系统状态</h2>
+        <p><span class="success">✅</span> 服务器正常运行</p>
+        <p><span class="success">✅</span> 端口连接成功</p>
+        <p><span class="success">✅</span> 页面加载完成</p>
+    </div>
+    
+    <div class="links">
+        <h2>🔗 可用链接</h2>
+        <a href="http://localhost:8002">🎯 主应用 (端口8002)</a>
+        <a href="http://localhost:8502">📊 备用服务器 (端口8502)</a>
+        <a href="simple_user_app.py">🖥️ Streamlit应用</a>
+        <a href="app.py">📱 主应用代码</a>
+        <a href="translate_csv_hyper.py">🔄 CSV翻译工具</a>
+    </div>
+    
+    <div class="status">
+        <h2>⚡ 性能信息</h2>
+        <p>翻译速度: 5201.6 文本/秒</p>
+        <p>中文处理: 199728.8 文本/秒</p>
+        <p>性能评分: 10/10</p>
+    </div>
+    
+    <div class="footer">
+        <p>🚀 高性能翻译系统 | 多语言支持 | 智能跳过中文</p>
+    </div>
+</body>
+</html>

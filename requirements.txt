@@ -1,0 +1,13 @@
+fastapi
+uvicorn
+python-multipart
+requests
+python-dotenv
+questionary
+urllib3
+aiofiles
+streamlit
+pandas
+shutil
+datetime
+glob2

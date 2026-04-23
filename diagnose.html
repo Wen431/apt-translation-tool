@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>诊断工具</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 50px auto; padding: 20px; }
+        .status { padding: 10px; margin: 10px 0; border-radius: 5px; }
+        .success { background-color: #d4edda; border: 1px solid #c3e6cb; color: #155724; }
+        .error { background-color: #f8d7da; border: 1px solid #f5c6cb; color: #721c24; }
+        .warning { background-color: #fff3cd; border: 1px solid #ffeaa7; color: #856404; }
+        .info { background-color: #d1ecf1; border: 1px solid #bee5eb; color: #0c5460; }
+        pre { background-color: #f8f9fa; padding: 10px; border-radius: 5px; overflow-x: auto; }
+        button { padding: 10px 20px; margin: 5px; cursor: pointer; background-color: #007bff; color: white; border: none; border-radius: 5px; }
+        button:hover { background-color: #0056b3; }
+    </style>
+</head>
+<body>
+    <h1>🔍 系统诊断工具</h1>
+    
+    <div id="diagnosis"></div>
+    
+    <div style="margin-top: 20px;">
+        <h2>快速操作</h2>
+        <button onclick="location.href='http://localhost:3000/'">🌐 打开主页面</button>
+        <button onclick="checkServerStatus()">🔄 刷新状态</button>
+    </div>
+
+    <script>
+        async function checkServerStatus() {
+            const diagnosis = document.getElementById('diagnosis');
+            diagnosis.innerHTML = '<div class="status info">⏳ 正在检查...</div>';
+            
+            try {
+                // 检查健康状态
+                const healthRes = await fetch('/health');
+                const health = await healthRes.json();
+                
+                // 检查任务状态
+                const statusRes = await fetch('/api/status');
+                const status = await statusRes.json();
+                
+                let html = '';
+                
+                // 服务器状态
+                if (health.status === 'ok') {
+                    html += '<div class="status success">✅ 服务器运行正常</div>';
+                } else {
+                    html += '<div class="status error">❌ 服务器出现问题</div>';
+                }
+                
+                // 任务状态
+                if (status.running) {
+                    html += `<div class="status warning">⚠️ 任务正在运行</div>`;
+                    html += `<div class="status info">📊 进度: ${status.progress}%</div>`;
+                    html += `<div class="status info">📝 当前操作: ${status.current_operation}</div>`;
+                } else {
+                    html += '<div class="status success">✅ 没有正在运行的任务</div>';
+                    html += `<div class="status info">📊 上次任务状态: ${status.message}</div>`;
+                }
+                
+                // 详细信息
+                html += '<h3>详细信息</h3>';
+                html += `<pre>${JSON.stringify(status, null, 2)}</pre>`;
+                
+                diagnosis.innerHTML = html;
+                
+            } catch (error) {
+                diagnosis.innerHTML = `<div class="status error">❌ 连接失败: ${error.message}</div>
+                    <p>请确保服务器正在运行（应该在终端中看到服务器日志）</p>
+                    <p>如果没有运行，请运行：<code>python web_server_3000.py</code></p>`;
+            }
+        }
+        
+        // 页面加载时自动检查
+        checkServerStatus();
+    </script>
+</body>
+</html>

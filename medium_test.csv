@@ -1,0 +1,11 @@
+﻿sender,rcpt,subject,content,@timestamp,user_agent,session_id
+john@example.com,jane@example.com,Hello World,"This is a test email message",2024-01-01T10:00:00Z,Mozilla/5.0,12345
+alice@example.com,bob@example.com,Test Email,"Another test message",2024-01-01T11:00:00Z,Chrome/91.0,67890
+charlie@example.com,david@example.com,Meeting Reminder,"Don't forget our meeting at 2pm",2024-01-01T12:00:00Z,Safari/14.0,54321
+eve@example.com,frank@example.com,Project Update,"Project status: 75% complete",2024-01-01T13:00:00Z,Firefox/89.0,98765
+grace@example.com,henry@example.com,Lunch Tomorrow,"Let's meet for lunch tomorrow",2024-01-01T14:00:00Z,Edge/91.0,13579
+kate@example.com,mike@example.com,Weekly Report,"Here's the weekly progress report",2024-01-01T15:00:00Z,Opera/76.0,24680
+leo@example.com,nina@example.com,Deadline Reminder,"Don't forget the deadline tomorrow",2024-01-01T16:00:00Z,Brave/91.0,11223
+paul@example.com,rita@example.com,Budget Meeting,"Budget review scheduled for next week",2024-01-01T17:00:00Z,Vivaldi/5.0,33445
+susan@example.com,tom@example.com,Security Update,"Security patches applied to the system",2024-01-01T18:00:00Z,Yandex/21.0,55667
+vera@example.com,walt@example.com,Performance Review,"Performance review meeting scheduled",2024-01-01T19:00:00Z,UCBrowser/12.0,77889

@@ -1,0 +1,6 @@
+﻿sender,subject,content,@timestamp,subject_zh,content_zh
+test@example.com,Hello World,This is a test message in English.,2024-01-01 10:00:00,你好，世界,这是一条英文测试消息。
+user@example.com,Important Update,Please review the following information carefully.,2024-01-01 11:00:00,重要更新,请仔细审阅以下信息。
+admin@example.com,系统通知,这是一条中文消息，应该被跳过翻译。,2024-01-01 12:00:00,系统通知,这是一条中文消息，应该被跳过翻译。
+info@example.com,Welcome,Welcome to our service!,2024-01-01 13:00:00,欢迎,[Azure内容过滤]
+support@example.com,感谢使用,谢谢您的支持，我们会继续努力。,2024-01-01 14:00:00,感谢使用,"Thank you for your support, we will continue to work hard."

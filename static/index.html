@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CSV Pipeline Control Center</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="welcome-section">
+            <h1>🚀 CSV Pipeline Control Center</h1>
+            <div class="welcome-message">
+                <h2>欢迎使用CSV数据处理工具！</h2>
+                <p>新用户？快速开始：<strong>选择文件 → 预览数据 → 启动处理</strong></p>
+            </div>
+        </div>
+        
+        <div class="quick-guide">
+            <div class="guide-step">
+                <span class="step-number">1</span>
+                <div class="step-content">
+                    <h4>选择文件</h4>
+                    <p>从左侧文件列表中选择要处理的CSV文件</p>
+                </div>
+            </div>
+            <div class="guide-step">
+                <span class="step-number">2</span>
+                <div class="step-content">
+                    <h4>预览数据</h4>
+                    <p>点击"预览"按钮查看文件内容和字段信息</p>
+                </div>
+            </div>
+            <div class="guide-step">
+                <span class="step-number">3</span>
+                <div class="step-content">
+                    <h4>启动处理</h4>
+                    <p>选择字段并点击"启动任务管线"开始处理</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 操作提示面板 -->
+    <div class="tips-panel">
+        <div class="tips-header">
+            <h3>💡 操作提示</h3>
+            <button class="toggle-tips" id="toggleTipsBtn" onclick="toggleTipsDirect()">隐藏提示</button>
+        </div>
+        <div class="tips-content">
+            <div class="tip-item">
+                <span class="tip-icon">📊</span>
+                <div class="tip-text">
+                    <strong>数据预览：</strong>点击预览按钮可以查看文件内容，系统会自动检测数据类型并格式化显示
+                </div>
+            </div>
+            <div class="tip-item">
+                <span class="tip-icon">✅</span>
+                <div class="tip-text">
+                    <strong>字段选择：</strong>选择需要的字段进行处理，支持全选/取消全选操作
+                </div>
+            </div>
+            <div class="tip-item">
+                <span class="tip-icon">🎯</span>
+                <div class="tip-text">
+                    <strong>数据类型：</strong>列标题旁边的图标表示数据类型（📝文本 🔢数字 🔴布尔 📅日期）
+                </div>
+            </div>
+            <div class="tip-item">
+                <span class="tip-icon">⚡</span>
+                <div class="tip-text">
+                    <strong>快速操作：</strong>鼠标悬停在表格行上会有高亮效果，长文本会自动截断显示
+                </div>
+            </div>
+        </div>
+    </div>
+        
+        <div class="control-grid">
+            <!-- 文件配置面板 -->
+            <div class="panel">
+                <h2>文件配置 <button class="help-btn" onclick="window.showHelp('file-config')">？帮助</button></h2>
+                <label>输入目录:</label>
+                <div style="display: flex; gap: 10px; margin-bottom: 10px;">
+                    <input type="text" id="input_dir" value="." placeholder="输入目录">
+                    <button id="refresh-files">刷新</button>
+                </div>
+                
+                <div style="margin: 10px 0; display: flex; align-items: center; gap: 10px;">
+                    <label>
+                        <input type="checkbox" id="select-all" onchange="window.toggleSelectAll()"> 
+                        <span style="cursor: pointer; user-select: none;">📋 全选/取消全选</span>
+                    </label>
+                    <button id="select-all-btn" onclick="window.toggleSelectAll()" class="btn-select-all">
+                        全选所有
+                    </button>
+                    <button id="clear-selection-btn" onclick="window.clearSelection()" class="btn-clear-selection">
+                        清除选择
+                    </button>
+                </div>
+                
+                <ul id="file-list" class="file-list">
+                    <li>等待加载文件列表...</li>
+                </ul>
+                
+                <div style="margin-top: 10px; font-size: 14px;">
+                    <span id="selected-count">已选择 0 个文件</span>
+                    <span id="selected-size" style="margin-left: 10px;">总大小 0 MB</span>
+                </div>
+            </div>
+            
+            <!-- 处理选项面板 -->
+            <div class="panel">
+                <h2>处理选项 <button class="help-btn" onclick="window.showHelp('process-options')">？帮助</button></h2>
+                
+                <!-- 字段选择 -->
+                <div style="margin: 20px 0;">
+                    <h3>① 选择需要处理的字段 <button class="help-btn" onclick="window.showHelp('field-select')">？帮助</button></h3>
+                    <p style="font-size: 13px; color: #666; margin-bottom: 10px;">请先在左侧文件列表中点击「预览」按钮加载文件字段，然后在此勾选要处理的字段</p>
+                    <div style="margin-bottom: 10px; display: flex; gap: 10px; align-items: center;">
+                        <button onclick="window.selectAllPipelineFields()" style="padding: 4px 12px; cursor: pointer;">全选</button>
+                        <button onclick="window.deselectAllPipelineFields()" style="padding: 4px 12px; cursor: pointer;">取消全选</button>
+                        <span id="selected-fields-count" style="font-size: 14px; color: #666;">已选 0 个字段</span>
+                    </div>
+                    <div id="column-checkboxes" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 6px; border: 1px solid #e0e0e0; border-radius: 6px; padding: 10px;">
+                        <p style="color: #999;">请先预览文件以加载字段列表</p>
+                    </div>
+                </div>
+                
+                <!-- 过滤策略 -->
+                <div style="margin: 20px 0;">
+                    <h3>② 过滤策略 <button class="help-btn" onclick="window.showHelp('filter-strategy')">？帮助</button></h3>
+                    <div style="display: flex; flex-direction: column; gap: 8px;">
+                        <label>
+                            <input type="checkbox" id="use_cluster" checked> 聚类过滤
+                        </label>
+                        <label>
+                            <input type="checkbox" id="use_long_sender" checked> 超长发件人
+                        </label>
+                        <label>
+                            <input type="checkbox" id="use_rules"> 规则库过滤
+                        </label>
+                    </div>
+                </div>
+                
+                <!-- 高级设置 -->
+                <div style="margin: 20px 0;">
+                    <h3>③ 高级设置 <button class="help-btn" onclick="window.showHelp('advanced-settings')">？帮助</button></h3>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                        <div>
+                            <label>翻译模式:</label>
+                            <select id="translate_mode">
+                                <option value="跳过翻译">跳过翻译</option>
+                                <option value="在原字段后追加 (----<翻译>--- 分隔)">原字段追加</option>
+                                <option value="新建 _zh 字段">新建列 (_zh)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label>后端:</label>
+                            <select id="backend">
+                                <option value="azure">Azure OpenAI</option>
+                                <option value="nllb">NLLB (本地)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div style="margin-top: 10px;">
+                        <label>
+                            <input type="checkbox" id="do_split" checked> 自动分割大文件
+                        </label>
+                        <div style="margin-top: 5px;">
+                            <label>正文裁剪:</label>
+                            <input type="number" id="trim_length" value="325" style="width: 100px;">
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 操作按钮 -->
+                <div style="margin-top: 20px;">
+                    <button id="start-btn" style="font-size: 16px; padding: 12px 24px; margin-right: 10px;">④ 启动任务管线</button>
+                    <button id="cancel-btn" class="hidden" style="font-size: 16px; padding: 12px 24px; background-color: #f44336; color: white;">取消任务</button>
+                    <button id="open-folder-btn" class="hidden" style="font-size: 16px; padding: 12px 24px; background-color: #4CAF50; color: white;" onclick="window.openResultFolder()">📂 打开结果文件夹</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 进度和日志 -->
+        <div style="margin-top: 20px;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <div id="progress-bar" class="progress-bar" style="flex: 1;">
+                    <div class="progress-fill" style="width: 0%;"></div>
+                </div>
+                <span id="progress-text" style="min-width: 45px; text-align: right; font-weight: bold; color: #2196F3;">0%</span>
+            </div>
+            <div id="current-operation" style="display: none; margin-top: 10px; padding: 10px; background: #e3f2fd; border-radius: 5px; border-left: 4px solid #2196F3;">
+                <span id="current-operation-text" style="font-weight: bold; color: #1565C0;">等待中...</span>
+            </div>
+            <div class="panel" style="margin-top: 10px;">
+                <h2>系统日志 <button class="help-btn" onclick="window.showHelp('system-log')">？帮助</button></h2>
+                <div id="log-console">
+                    <div>系统准备就绪，等待操作...</div>
+                </div>
+            </div>
+        </div>
+    
+    <!-- 预览弹窗 -->
+    <div id="preview-modal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>数据预览 <button class="help-btn" onclick="window.showHelp('data-preview')">？帮助</button></h2>
+                <button class="close-btn" onclick="window.hidePreviewModal()">&times;</button>
+            </div>
+            <div class="preview-progress" id="preview-progress" style="display: none;">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="preview-progress-fill" style="width: 0%;"></div>
+                </div>
+                <div class="progress-text" id="preview-progress-text">准备预览...</div>
+            </div>
+            <div class="modal-body">
+                <!-- 字段选择区域 -->
+                <div class="field-selection-section">
+                    <h4>字段选择</h4>
+                    <div class="field-controls">
+                        <button onclick="window.selectAllFields()" class="btn-select-all">全选字段</button>
+                        <button onclick="window.deselectAllFields()" class="btn-deselect-all">取消全选</button>
+                        <span id="field-selected-count">已选择 0 个字段</span>
+                    </div>
+                    <div id="field-checkboxes" class="field-checkboxes-container">
+                        <!-- 字段复选框将在这里动态生成 -->
+                    </div>
+                </div>
+                
+                <!-- 预览控制区域 -->
+                <div class="preview-controls-section">
+                    <h4>预览控制</h4>
+                    <div class="preview-controls">
+                        <label>预览行数:</label>
+                        <input type="number" id="preview-rows" value="10" min="1" max="100">
+                        <button onclick="window.refreshPreview()" class="btn-refresh">刷新预览</button>
+                        <span id="file-info"></span>
+                    </div>
+                </div>
+                
+                <!-- 预览表格区域 -->
+                <div class="preview-table-section">
+                    <h4>预览数据</h4>
+                    <div class="preview-table-container">
+                        <table id="preview-table">
+                            <thead></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 调试按钮 -->
+    <div style="position: fixed; top: 10px; right: 10px; z-index: 1000;">
+        <button onclick="window.checkAPIAvailability()" style="background: #28a745; color: white; border: none; padding: 8px 12px; border-radius: 4px; cursor: pointer; margin: 5px;">
+            检查API
+        </button>
+    </div>
+
+    <div id="help-modal" class="modal hidden">
+        <div class="modal-content help-modal-content">
+            <div class="modal-header">
+                <h2 id="help-modal-title">帮助中心</h2>
+                <button class="close-btn" onclick="window.hideHelpModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="help-modal-body">
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/script.js?v=2.1.0"></script>
+</body>
+</html>

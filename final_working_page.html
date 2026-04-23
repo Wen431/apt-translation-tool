@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>CSV文件处理工具</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background-color: #f5f5f5; }
+        .container { max-width: 1000px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        h1 { color: #333; text-align: center; margin-bottom: 30px; }
+        h2 { color: #555; border-bottom: 2px solid #007bff; padding-bottom: 10px; }
+        .file-list { border: 1px solid #ddd; border-radius: 5px; padding: 15px; margin: 20px 0; max-height: 400px; overflow-y: auto; background: #f9f9f9; }
+        .file-item { display: flex; align-items: center; padding: 12px; margin: 8px 0; background: white; border: 1px solid #eee; border-radius: 5px; transition: all 0.3s ease; }
+        .file-item:hover { border-color: #007bff; box-shadow: 0 2px 5px rgba(0,123,255,0.2); }
+        .file-item.selected { background: #e8f5e8; border-color: #28a745; }
+        .file-checkbox { margin-right: 12px; transform: scale(1.2); cursor: pointer; }
+        .file-info { flex-grow: 1; }
+        .file-name { font-weight: bold; color: #333; }
+        .file-path { font-size: 12px; color: #666; margin-top: 5px; }
+        .file-size { font-size: 12px; color: #999; margin-top: 3px; }
+        .file-actions { display: flex; gap: 10px; }
+        .btn { padding: 8px 16px; border: none; border-radius: 5px; cursor: pointer; font-weight: 500; transition: all 0.3s ease; }
+        .btn-primary { background: #007bff; color: white; }
+        .btn-primary:hover { background: #0056b3; }
+        .btn-success { background: #28a745; color: white; }
+        .btn-success:hover { background: #1e7e34; }
+        .btn-danger { background: #dc3545; color: white; }
+        .btn-danger:hover { background: #c82333; }
+        .btn-secondary { background: #6c757d; color: white; }
+        .btn-secondary:hover { background: #545b62; }
+        .controls { display: flex; align-items: center; gap: 15px; margin: 20px 0; padding: 15px; background: #f8f9fa; border-radius: 5px; flex-wrap: wrap; }
+        .selected-count { font-weight: bold; color: #007bff; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; }
+        .modal-content { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; padding: 20px; border-radius: 8px; max-width: 90%; max-height: 90%; overflow: auto; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .modal-title { font-size: 18px; font-weight: bold; }
+        .modal-close { font-size: 24px; cursor: pointer; color: #999; }
+        .modal-close:hover { color: #333; }
+        .table-container { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 8px 12px; border: 1px solid #ddd; text-align: left; }
+        th { background: #f8f9fa; font-weight: bold; }
+        tr:hover { background: #f5f5f5; }
+        .log-container { border: 1px solid #ddd; border-radius: 5px; padding: 15px; height: 200px; overflow-y: auto; background: #f8f9fa; margin-top: 20px; }
+        .log-entry { margin: 5px 0; padding: 8px; border-radius: 3px; font-family: monospace; font-size: 12px; }
+        .log-info { background: #d1ecf1; color: #0c5460; }
+        .log-success { background: #d4edda; color: #155724; }
+        .log-error { background: #f8d7da; color: #721c24; }
+        .log-warning { background: #fff3cd; color: #856404; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 CSV文件处理工具</h1>
+        
+        <div class="controls">
+            <label>
+                <input type="checkbox" id="select-all" onchange="toggleSelectAll()"> 
+                <span style="cursor: pointer; user-select: none;">📋 全选/取消全选</span>
+            </label>
+            <button class="btn btn-success" onclick="toggleSelectAll()">全选所有</button>
+            <button class="btn btn-danger" onclick="clearSelection()">清除选择</button>
+            <div class="selected-count" id="selected-count">已选 0 个文件</div>
+        </div>
+        
+        <div class="file-list" id="file-list">
+            <p>正在加载文件列表...</p>
+        </div>
+        
+        <div class="log-container" id="log-container">
+            <div class="log-entry log-info">🚀 工具已启动，正在初始化...</div>
+        </div>
+    </div>
+
+    <!-- 预览模态框 -->
+    <div id="preview-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span class="modal-title" id="modal-title">文件预览</span>
+                <span class="modal-close" onclick="closeModal()">&times;</span>
+            </div>
+            <div id="modal-body">
+                <p>正在加载预览数据...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 日志功能
+        function addLog(message, type = 'info') {
+            const logContainer = document.getElementById('log-container');
+            const logEntry = document.createElement('div');
+            logEntry.className = `log-entry log-${type}`;
+            logEntry.textContent = `${new Date().toLocaleTimeString()} - ${message}`;
+            logContainer.appendChild(logEntry);
+            logContainer.scrollTop = logContainer.scrollHeight;
+        }
+
+        // 加载文件列表
+        function loadFiles() {
+            addLog('📁 正在加载文件列表...', 'info');
+            
+            fetch('http://localhost:8002/api/files')
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    const fileList = document.getElementById('file-list');
+                    fileList.innerHTML = '';
+                    
+                    data.items.forEach(item => {
+                        const fileItem = document.createElement('div');
+                        fileItem.className = 'file-item';
+                        
+                        const fileName = item.name || '未知文件';
+                        const filePath = item.path || '';
+                        const fileSize = item.size ? `(${(item.size / 1024 / 1024).toFixed(2)} MB)` : '';
+                        
+                        fileItem.innerHTML = `
+                            <input type="checkbox" class="file-checkbox" onchange="updateSelectedFiles()" data-path="${filePath}">
+                            <div class="file-info">
+                                <div class="file-name">${fileName}</div>
+                                <div class="file-path">路径: ${filePath}</div>
+                                <div class="file-size">大小: ${fileSize}</div>
+                            </div>
+                            <div class="file-actions">
+                                <button class="btn btn-primary" onclick="previewFile('${filePath}', '${fileName}')">预览</button>
+                            </div>
+                        `;
+                        
+                        fileList.appendChild(fileItem);
+                    });
+                    
+                    updateSelectedFiles();
+                    addLog(`✅ 已加载 ${data.items.length} 个文件`, 'success');
+                })
+                .catch(error => {
+                    console.error('加载文件列表失败:', error);
+                    addLog(`❌ 加载文件列表失败: ${error.message}`, 'error');
+                });
+        }
+
+        // 更新选中文件计数
+        function updateSelectedFiles() {
+            const checkboxes = document.querySelectorAll('.file-checkbox:checked');
+            const count = checkboxes.length;
+            const selectedCount = document.getElementById('selected-count');
+            selectedCount.textContent = `已选 ${count} 个文件`;
+            
+            // 更新选中状态的视觉效果
+            const allFileItems = document.querySelectorAll('.file-item');
+            allFileItems.forEach(item => {
+                const checkbox = item.querySelector('.file-checkbox');
+                if (checkbox && checkbox.checked) {
+                    item.classList.add('selected');
+                } else {
+                    item.classList.remove('selected');
+                }
+            });
+        }
+
+        // 全选/取消全选
+        function toggleSelectAll() {
+            const selectAllCheckbox = document.getElementById('select-all');
+            const fileCheckboxes = document.querySelectorAll('.file-checkbox');
+            
+            if (selectAllCheckbox) {
+                const isChecked = selectAllCheckbox.checked;
+                fileCheckboxes.forEach(checkbox => {
+                    checkbox.checked = isChecked;
+                });
+                
+                updateSelectedFiles();
+                const action = isChecked ? '全选' : '取消全选';
+                addLog(`📁 ${action}所有CSV文件，共 ${fileCheckboxes.length} 个文件`, 'info');
+            }
+        }
+
+        // 清除选择
+        function clearSelection() {
+            const fileCheckboxes = document.querySelectorAll('.file-checkbox');
+            const selectAllCheckbox = document.getElementById('select-all');
+            
+            fileCheckboxes.forEach(checkbox => {
+                checkbox.checked = false;
+            });
+            
+            if (selectAllCheckbox) {
+                selectAllCheckbox.checked = false;
+            }
+            
+            updateSelectedFiles();
+            addLog('🧹 已清除所有文件选择', 'info');
+        }
+
+        // 预览文件
+        function previewFile(filePath, fileName) {
+            addLog(`👁️ 正在预览文件: ${fileName}`, 'info');
+            
+            const modal = document.getElementById('preview-modal');
+            const modalTitle = document.getElementById('modal-title');
+            const modalBody = document.getElementById('modal-body');
+            
+            modalTitle.textContent = `👁️ 文件预览: ${fileName}`;
+            modal.style.display = 'block';
+            modalBody.innerHTML = '<p>正在加载预览数据...</p>';
+            
+            fetch(`http://localhost:8002/api/preview?file_path=${encodeURIComponent(filePath)}`)
+                .then(response => {
+                    console.log('预览API响应:', response);
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('预览API数据:', data);
+                    // 修复数据编码问题
+                    data = fixEncoding(data);
+                    
+                    if (data.sample_data && data.sample_data.length > 0) {
+                        let table = '<div class="table-container"><table border="1">';
+                        table += '<thead><tr>';
+                        data.data[0].forEach(header => {
+                            table += `<th>${header}</th>`;
+                        });
+                        table += '</tr></thead><tbody>';
+                        
+                        data.sample_data.slice(0, 5).forEach(row => {
+                            table += '<tr>';
+                            row.forEach(cell => {
+                                table += `<td>${cell}</td>`;
+                            });
+                            table += '</tr>';
+                        });
+                        table += '</tbody></table></div>';
+                        table += `<p><small>显示前 5 行数据，共 ${data.sample_data.length} 行</small>`;
+                        modalBody.innerHTML = table;
+                    } else {
+                        modalBody.innerHTML = `<p>无法加载预览数据<br><small>数据: ${JSON.stringify(data)}</small></p>`;
+                    }
+                })
+                .catch(error => {
+                    console.error('预览API调用失败:', error);
+                    modalBody.innerHTML = `<p>预览失败: ${error.message}<br><small>错误详情: ${error.stack}</small></p>`;
+                });
+        }
+
+        // 关闭模态框
+        function closeModal() {
+            document.getElementById('preview-modal').style.display = 'none';
+        }
+
+        // 点击模态框外部关闭
+        window.onclick = function(event) {
+            const modal = document.getElementById('preview-modal');
+            if (event.target === modal) {
+                closeModal();
+            }
+        }
+
+        // 修复数据编码问题
+        function fixEncoding(data) {
+            if (!data) return data;
+            
+            // 修复对象中的字符串值
+            if (typeof data === 'object') {
+                for (let key in data) {
+                    if (typeof data[key] === 'string') {
+                        // 尝试修复编码
+                        try {
+                            // 尝试不同的编码解码
+                            const encodings = ['utf-8', 'gbk', 'gb2312'];
+                            for (let encoding of encodings) {
+                                try {
+                                    const bytes = new TextEncoder(encoding).encode(data[key]);
+                                    data[key] = new TextDecoder('utf-8', { fatal: false }).decode(bytes);
+                                    break;
+                                } catch (e) {
+                                    continue;
+                                }
+                            }
+                        } catch (e) {
+                            console.error('编码修复失败:', e);
+                        }
+                    } else if (Array.isArray(data[key])) {
+                        // 修复数组中的字符串
+                        data[key] = data[key].map(item => {
+                            if (typeof item === 'string') {
+                                try {
+                                    const encodings = ['utf-8', 'gbk', 'gb2312'];
+                                    for (let encoding of encodings) {
+                                        try {
+                                            const bytes = new TextEncoder(encoding).encode(item);
+                                            return new TextDecoder('utf-8', { fatal: false }).decode(bytes);
+                                        } catch (e) {
+                                            continue;
+                                        }
+                                    }
+                                } catch (e) {
+                                    console.error('数组编码修复失败:', e);
+                                }
+                            }
+                            return item;
+                        });
+                    }
+                }
+            }
+            
+            return data;
+        }
+        
+        // 页面加载时执行
+        window.onload = function() {
+            addLog('🚀 页面加载完成，正在初始化...', 'info');
+            loadFiles();
+        };
+    </script>
+</body>
+</html>

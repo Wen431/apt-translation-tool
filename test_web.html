@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web界面测试</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+        .success { color: green; }
+        .error { color: red; }
+        button { margin: 5px; padding: 10px 15px; background: #007bff; color: white; border: none; border-radius: 3px; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        #results { margin-top: 20px; padding: 15px; background: #f8f9fa; border-radius: 5px; }
+    </style>
+</head>
+<body>
+    <h1>🌐 Web界面连接测试</h1>
+    
+    <div class="test-section">
+        <h2>1. 首页测试</h2>
+        <button onclick="testHomePage()">测试首页连接</button>
+        <div id="home-result"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>2. 静态文件测试</h2>
+        <button onclick="testStaticFiles()">测试静态文件</button>
+        <div id="static-result"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>3. API测试</h2>
+        <button onclick="testAPI()">测试API连接</button>
+        <div id="api-result"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>4. CSV文件测试</h2>
+        <button onclick="testCSVColumns()">测试CSV列分析</button>
+        <div id="csv-result"></div>
+    </div>
+
+    <script>
+        function log(elementId, message, type = 'info') {
+            const resultDiv = document.getElementById(elementId);
+            const className = type === 'success' ? 'success' : type === 'error' ? 'error' : '';
+            resultDiv.innerHTML += `<div class="${className}">${message}</div>`;
+        }
+
+        async function testHomePage() {
+            const resultDiv = document.getElementById('home-result');
+            resultDiv.innerHTML = '<h3>测试结果:</h3>';
+            
+            try {
+                const response = await fetch('http://localhost:8899/');
+                if (response.ok) {
+                    log('home-result', '✅ 首页连接成功！', 'success');
+                    log('home-result', `状态码: ${response.status}`, 'success');
+                    log('home-result', `内容类型: ${response.headers.get('content-type')}`, 'success');
+                } else {
+                    log('home-result', `❌ 首页连接失败: ${response.status}`, 'error');
+                }
+            } catch (error) {
+                log('home-result', `❌ 首页连接异常: ${error.message}`, 'error');
+            }
+        }
+
+        async function testStaticFiles() {
+            const resultDiv = document.getElementById('static-result');
+            resultDiv.innerHTML = '<h3>测试结果:</h3>';
+            
+            try {
+                const response = await fetch('http://localhost:8899/static/index.html');
+                if (response.ok) {
+                    log('static-result', '✅ 静态文件连接成功！', 'success');
+                    log('static-result', `状态码: ${response.status}`, 'success');
+                    log('static-result', `内容类型: ${response.headers.get('content-type')}`, 'success');
+                    const content = await response.text();
+                    log('static-result', `内容长度: ${content.length} 字符`, 'success');
+                } else {
+                    log('static-result', `❌ 静态文件连接失败: ${response.status}`, 'error');
+                }
+            } catch (error) {
+                log('static-result', `❌ 静态文件连接异常: ${error.message}`, 'error');
+            }
+        }
+
+        async function testAPI() {
+            const resultDiv = document.getElementById('api-result');
+            resultDiv.innerHTML = '<h3>测试结果:</h3>';
+            
+            try {
+                const response = await fetch('http://localhost:8899/api/status');
+                if (response.ok) {
+                    log('api-result', '✅ API连接成功！', 'success');
+                    log('api-result', `状态码: ${response.status}`, 'success');
+                    const data = await response.json();
+                    log('api-result', `响应数据: ${JSON.stringify(data)}`, 'success');
+                } else {
+                    log('api-result', `❌ API连接失败: ${response.status}`, 'error');
+                }
+            } catch (error) {
+                log('api-result', `❌ API连接异常: ${error.message}`, 'error');
+            }
+        }
+
+        async function testCSVColumns() {
+            const resultDiv = document.getElementById('csv-result');
+            resultDiv.innerHTML = '<h3>测试结果:</h3>';
+            
+            // 使用测试文件
+            const testFile = 'test_large.csv';
+            const encodedPath = encodeURIComponent(`C:/Users/Core/Desktop/son_of_student_C/${testFile}`);
+            
+            try {
+                const response = await fetch(`http://localhost:8899/api/columns?file_path=${encodedPath}`);
+                if (response.ok) {
+                    log('csv-result', '✅ CSV列分析成功！', 'success');
+                    log('csv-result', `状态码: ${response.status}`, 'success');
+                    const data = await response.json();
+                    log('csv-result', `文件路径: ${data.file_name}`, 'success');
+                    log('csv-result', `列名: ${JSON.stringify(data.columns)}`, 'success');
+                } else {
+                    log('csv-result', `❌ CSV列分析失败: ${response.status}`, 'error');
+                }
+            } catch (error) {
+                log('csv-result', `❌ CSV列分析异常: ${error.message}`, 'error');
+            }
+        }
+
+        // 页面加载时自动测试
+        window.onload = function() {
+            log('home-result', '页面加载完成，可以开始测试...', 'info');
+        };
+    </script>
+</body>
+</html>
